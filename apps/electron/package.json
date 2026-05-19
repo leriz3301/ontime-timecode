@@ -1,7 +1,7 @@
 {
-  "name": "ontime-electron",
-  "version": "4.8.0",
-  "author": "Carlos Valente",
+  "name": "ontime-timecode",
+  "version": "1.0.0",
+  "author": "Henri Bolduc ",
   "description": "Time keeping for live events",
   "repository": "https://github.com/cpvalente/ontime",
   "keywords": [
@@ -25,7 +25,7 @@
     "dist-linux": "electron-builder --publish=never --linux"
   },
   "build": {
-    "productName": "ontime",
+    "productName": "ontime-timecode",
     "appId": "no.lightdev.ontime",
     "asar": true,
     "dmg": {
@@ -51,7 +51,7 @@
       "target": "nsis"
     },
     "nsis": {
-      "artifactName": "ontime-win64.exe",
+      "artifactName": "ontime-timecode-win64.exe",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "allowElevation": true,

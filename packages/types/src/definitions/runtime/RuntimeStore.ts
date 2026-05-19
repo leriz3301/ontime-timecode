@@ -6,6 +6,14 @@ import { TimerPhase } from './TimerState.type.js';
 
 export const runtimeStorePlaceholder: Readonly<RuntimeStore> = {
   clock: 0,
+  timecode: {
+    hh: 0,
+    mm: 0,
+    ss: 0,
+    ff: 0,
+    fps: 25,
+    playback: 'stop',
+  },
   timer: {
     addedTime: 0,
     current: null, // changes on every update

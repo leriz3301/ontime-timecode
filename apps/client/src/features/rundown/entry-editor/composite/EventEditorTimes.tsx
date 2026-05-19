@@ -9,6 +9,7 @@ import Select from '../../../../common/components/select/Select';
 import Switch from '../../../../common/components/switch/Switch';
 import Tooltip from '../../../../common/components/tooltip/Tooltip';
 import { useEntryActionsContext } from '../../../../common/context/EntryActionsContext';
+import { useTimecode } from '../../../../common/hooks/useSocket';
 import { millisToDelayString } from '../../../../common/utils/dateConfig';
 import { formatTime } from '../../../../common/utils/time';
 import TimeInputFlow from '../../time-input-flow/TimeInputFlow';
@@ -23,14 +24,17 @@ interface EventEditorTimesProps {
   timeStrategy: TimeStrategy;
   linkStart: boolean;
   countToEnd: boolean;
+  tcMode: boolean;
   delay: number;
   endAction: EndAction;
   timerType: TimerType;
   timeWarning: number;
   timeDanger: number;
+  /** Parent TC group's track hour (0..99). undefined when not in a TC group. */
+  groupTimecodeTrack?: number;
 }
 
-type HandledActions = 'countToEnd' | 'timerType' | 'endAction' | 'timeWarning' | 'timeDanger';
+type HandledActions = 'tcMode' | 'timerType' | 'endAction' | 'timeWarning' | 'timeDanger';
 
 export default memo(EventEditorTimes);
 function EventEditorTimes({
@@ -40,18 +44,34 @@ function EventEditorTimes({
   duration,
   timeStrategy,
   linkStart,
-  countToEnd,
+  countToEnd: _countToEnd,
+  tcMode,
   delay,
   endAction,
   timerType,
   timeWarning,
   timeDanger,
+  groupTimecodeTrack,
 }: EventEditorTimesProps) {
   const { updateEntry } = useEntryActionsContext();
+  const { fps } = useTimecode();
+  // "Normal Event" toggle now stores into a dedicated `tcMode` field so the
+  // engine's `countToEnd` flag (which drives the count-to-end timer math)
+  // stays at its safe default and the main timer counts down duration.
+  //   tcMode === true  ↔ Normal Event OFF ↔ TC mode (HH:MM:SS:FF, lock=End)
+  //   tcMode === false ↔ Normal Event ON  ↔ free mode (HH:MM:SS, lock=Duration)
+  const isNormalEvent = !tcMode;
+  const useTimecodeFormat = tcMode;
 
   const handleSubmit = (field: HandledActions, value: string | boolean) => {
-    if (field === 'countToEnd') {
-      updateEntry({ id: eventId, countToEnd: value as boolean });
+    if (field === 'tcMode') {
+      const nextNormalEvent = value as boolean;
+      // Default lock state follows the mode: TC mode = LockEnd, free mode = LockDuration.
+      updateEntry({
+        id: eventId,
+        tcMode: !nextNormalEvent,
+        timeStrategy: nextNormalEvent ? TimeStrategy.LockDuration : TimeStrategy.LockEnd,
+      });
       return;
     }
 
@@ -86,7 +106,10 @@ function EventEditorTimes({
               timeStrategy={timeStrategy}
               linkStart={linkStart}
               delay={delay}
-              countToEnd={countToEnd}
+              tcMode={tcMode}
+              withFrames={useTimecodeFormat}
+              fps={fps}
+              minHour={groupTimecodeTrack}
               showLabels
             />
           </div>
@@ -109,18 +132,19 @@ function EventEditorTimes({
                 { value: EndAction.None, label: 'None' },
                 { value: EndAction.LoadNext, label: 'Load next event' },
                 { value: EndAction.PlayNext, label: 'Play next event' },
+                { value: EndAction.StopTC, label: 'Stop TC' },
               ]}
             />
           </div>
           <div>
-            <Editor.Label htmlFor='countToEnd'>Count to End</Editor.Label>
+            <Editor.Label htmlFor='tcMode'>Normal Event</Editor.Label>
             <Editor.Label className={style.switchLabel}>
               <Switch
-                id='countToEnd'
-                checked={countToEnd}
-                onCheckedChange={(value) => handleSubmit('countToEnd', value)}
+                id='tcMode'
+                checked={isNormalEvent}
+                onCheckedChange={(value) => handleSubmit('tcMode', value)}
               />
-              {countToEnd ? 'On' : 'Off'}
+              {isNormalEvent ? 'On' : 'Off'}
             </Editor.Label>
           </div>
         </div>
@@ -163,6 +187,8 @@ function EventEditorTimes({
                 submitHandler={handleSubmit}
                 time={timeWarning}
                 placeholder='Duration'
+                withFrames={useTimecodeFormat}
+                fps={fps}
               />
             </div>
             <div>
@@ -173,6 +199,8 @@ function EventEditorTimes({
                 submitHandler={handleSubmit}
                 time={timeDanger}
                 placeholder='Duration'
+                withFrames={useTimecodeFormat}
+                fps={fps}
               />
             </div>
           </div>

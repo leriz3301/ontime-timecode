@@ -55,6 +55,7 @@ export default defineConfig({
   ],
   server: {
     port: 3000,
+    host: true, // bind to all interfaces so other devices on the LAN can hit :3000 in dev
     proxy: {
       '^/login*': {
         target: 'http://localhost:4001/',

@@ -46,6 +46,9 @@ export type OntimeGroup = OntimeBaseEvent & {
   targetDuration: MaybeNumber;
   colour: string;
   custom: EntryCustomFields;
+  // ontime-timecode fork: per-group timecode track configuration
+  normalGroup: boolean;
+  timecodeTrack: number;
   // !==== RUNTIME METADATA ====! //
   revision: number;
   timeStart: MaybeNumber; // calculated at runtime
@@ -63,6 +66,12 @@ export type OntimeEvent = OntimeBaseEvent & {
   endAction: EndAction;
   timerType: TimerType;
   countToEnd: boolean;
+  /**
+   * ontime-timecode fork: tracks whether the event is in "TC mode" (true) or
+   * "Normal Event / Free mode" (false). Decoupled from countToEnd so the
+   * legacy count-to-end timer math stays disabled for TC events.
+   */
+  tcMode?: boolean;
   linkStart: boolean;
   timeStrategy: TimeStrategy;
   timeStart: number;

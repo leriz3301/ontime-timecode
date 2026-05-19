@@ -12,6 +12,7 @@ import {
   TimerPhase,
   TimerState,
   isOntimeEvent,
+  isOntimeGroup,
   isPlayableEvent,
 } from 'ontime-types';
 import { millisToString, validatePlayback } from 'ontime-utils';
@@ -28,6 +29,8 @@ import type { RuntimeState } from '../../stores/runtimeState.js';
 import { EventTimer } from '../EventTimer.js';
 import { restoreService } from '../restore-service/restore.service.js';
 import type { RestorePoint } from '../restore-service/restore.type.js';
+import { timecodeEngine } from '../timecode/TimecodeEngine.js';
+import { timecodeMatchingEngine } from '../timecode/TimecodeMatchingEngine.js';
 import { skippedOutOfEvent } from '../timerUtils.js';
 import {
   findNextPlayableId,
@@ -123,6 +126,16 @@ class RuntimeService {
           setTimeout(this.loadNext.bind(this), 0);
         } else if (newState.eventNow.endAction === EndAction.PlayNext) {
           setTimeout(this.startNext.bind(this), 0);
+        } else if (newState.eventNow.endAction === EndAction.StopTC) {
+          // Freeze TC exactly at the event's End time and hand control back to
+          // the operator. Seek before pause so the displayed value matches the
+          // event end regardless of any drift between the timer and the TC.
+          const finalMs = newState.eventNow.timeEnd;
+          setTimeout(() => {
+            timecodeMatchingEngine.clearActiveGroup();
+            timecodeEngine.jumpToMs(finalMs);
+            timecodeEngine.pause();
+          }, 0);
         }
       }
     }
@@ -206,12 +219,44 @@ class RuntimeService {
 
     if (success) {
       logger.info(LogOrigin.Playback, `Loaded event with ID ${event.id}`);
+      this.syncTimecodeBinding(event);
       process.nextTick(() => {
         triggerReportEntry(TimerLifeCycle.onStop, previousState);
         triggerAutomations(TimerLifeCycle.onLoad);
       });
     }
     return success;
+  }
+
+  /**
+   * Keep the timecode matching engine bound to the right group when an event
+   * loads. Entering a timecode group (normalGroup === false) arms the engine
+   * at the group's track hour; leaving a TC group clears the binding so the
+   * matching engine stops firing.
+   */
+  private syncTimecodeBinding(event: OntimeEvent): void {
+    if (!event.parent) {
+      timecodeMatchingEngine.clearActiveGroup();
+      return;
+    }
+    const parent = getEntryWithId(event.parent);
+    if (!parent || !isOntimeGroup(parent) || parent.normalGroup === true) {
+      timecodeMatchingEngine.clearActiveGroup();
+      return;
+    }
+
+    const wasSameGroup = timecodeMatchingEngine.getActiveGroupId() === parent.id;
+    if (!wasSameGroup) {
+      // Entering a fresh TC group anchors the engine at the group's track hour.
+      timecodeMatchingEngine.setActiveGroup(parent.id, parent.timecodeTrack ?? 0);
+    }
+
+    // Whether new or same group, jump TC to the loaded event's Start so:
+    //  - the matching engine doesn't retroactively fire predecessors,
+    //  - the operator's "Next" feels instant rather than waiting for TC to roll,
+    //  - the TC engine stays in its current playback state (jump only).
+    timecodeEngine.jumpToMs(event.timeStart);
+    timecodeMatchingEngine.markFiredUpTo(event.timeStart);
   }
 
   public getRuntimeState() {
@@ -441,6 +486,23 @@ class RuntimeService {
     logger.info(LogOrigin.Playback, `Play Mode ${newState.timer.playback.toUpperCase()}`);
 
     if (didStart) {
+      // For TC events, mirror the start onto the TC engine.
+      //  • Resume-from-pause (previous state was Pause): just .start() the TC
+      //    engine so it picks up where it left off — both timer and TC
+      //    continue from the freeze point.
+      //  • Fresh start (previous state was Stop / Armed / Roll): re-anchor TC
+      //    at the event's Start time via startAtMs so a play-from-stopped
+      //    flow always begins at the right TC value.
+      const eventNow = newState.eventNow;
+      if (eventNow && timecodeMatchingEngine.getActiveGroupId() === eventNow.parent) {
+        const wasPaused = previousState.timer.playback === Playback.Pause;
+        if (wasPaused) {
+          timecodeEngine.start();
+        } else {
+          timecodeEngine.startAtMs(eventNow.timeStart);
+          timecodeMatchingEngine.markFiredUpTo(eventNow.timeStart);
+        }
+      }
       process.nextTick(() => {
         triggerReportEntry(TimerLifeCycle.onStart, newState);
         triggerAutomations(TimerLifeCycle.onStart);
@@ -494,6 +556,12 @@ class RuntimeService {
     }
     this.eventTimer?.pause();
     const newState = runtimeState.getState();
+    // Mirror the pause onto the TC engine when the paused event lives in the
+    // active TC group, so the TC display freezes alongside the event timer.
+    const eventNow = newState.eventNow;
+    if (eventNow && timecodeMatchingEngine.getActiveGroupId() === eventNow.parent) {
+      timecodeEngine.pause();
+    }
     logger.info(LogOrigin.Playback, `Play Mode ${newState.timer.playback.toUpperCase()}`);
     process.nextTick(() => {
       triggerAutomations(TimerLifeCycle.onPause);

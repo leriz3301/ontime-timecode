@@ -18,6 +18,44 @@ interface TimeInputProps<T extends string> {
   delayed?: boolean;
   className?: string;
   shouldFormat?: boolean;
+  /** When set, parse / format the value as SMPTE HH:MM:SS:FF using {@link fps} */
+  withFrames?: boolean;
+  fps?: number;
+  /**
+   * Optional clamp applied to the parsed milliseconds before submission.
+   * If the clamp returns the same value as the current {@link time}, the
+   * submit is treated as a no-op so the input resets to the live value.
+   */
+  clampMs?: (ms: number) => number;
+}
+
+function pad2(n: number): string {
+  return n < 10 ? `0${n}` : String(n);
+}
+
+function formatTimecodeFromMs(ms: number, fps: number): string {
+  if (!Number.isFinite(ms) || ms < 0) return '00:00:00:00';
+  const framesPerSecond = Math.round(fps);
+  const totalFrames = Math.round((ms * fps) / 1000);
+  const ff = totalFrames % framesPerSecond;
+  const totalSeconds = Math.floor(totalFrames / framesPerSecond);
+  const ss = totalSeconds % 60;
+  const mm = Math.floor(totalSeconds / 60) % 60;
+  const hh = Math.floor(totalSeconds / 3600);
+  return `${pad2(hh)}:${pad2(mm)}:${pad2(ss)}:${pad2(ff)}`;
+}
+
+function parseTimecodeToMs(value: string, fps: number): number | null {
+  const match = value.trim().match(/^(\d{1,2}):(\d{1,2}):(\d{1,2}):(\d{1,2})$/);
+  if (!match) return null;
+  const hh = Number(match[1]);
+  const mm = Number(match[2]);
+  const ss = Number(match[3]);
+  const ff = Number(match[4]);
+  const framesPerSecond = Math.round(fps);
+  if (hh > 99 || mm > 59 || ss > 59 || ff >= framesPerSecond) return null;
+  const totalFrames = (hh * 3600 + mm * 60 + ss) * framesPerSecond + ff;
+  return Math.round((totalFrames * 1000) / fps);
 }
 
 export default function TimeInput<T extends string>({
@@ -31,24 +69,30 @@ export default function TimeInput<T extends string>({
   delayed,
   className,
   shouldFormat,
+  withFrames,
+  fps,
+  clampMs,
 }: TimeInputProps<T>) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [value, setValue] = useState<string>('');
   const ignoreChange = useRef(false);
   const formatAs12Hr = useMemo(() => shouldFormat && getFormatFromSettings() === '12', [shouldFormat]);
+  const isTimecodeMode = Boolean(withFrames && fps);
 
   /**
    * @description Resets input value to given
    */
   const resetValue = useCallback(() => {
     if (typeof time !== 'number' || isNaN(time)) {
-      setValue('00:00:00');
+      setValue(isTimecodeMode ? '00:00:00:00' : '00:00:00');
+    } else if (isTimecodeMode && fps) {
+      setValue(formatTimecodeFromMs(time, fps));
     } else if (shouldFormat) {
       setValue(formatTime(time));
     } else {
       setValue(millisToString(time));
     }
-  }, [time, shouldFormat]);
+  }, [time, shouldFormat, isTimecodeMode, fps]);
 
   /**
    * @description Selects input text on focus
@@ -74,15 +118,25 @@ export default function TimeInput<T extends string>({
         return true;
       }
 
-      const valueInMillis = parseUserTime(newValue);
-      if (valueInMillis === time) {
+      let ms: number | null;
+      if (isTimecodeMode && fps) {
+        ms = parseTimecodeToMs(newValue, fps);
+      } else {
+        ms = parseUserTime(newValue);
+      }
+      if (ms === null || !Number.isFinite(ms)) {
         return false;
       }
 
-      submitHandler(name, newValue);
+      const resolvedMs = clampMs ? clampMs(ms) : ms;
+      if (resolvedMs === time) {
+        return false;
+      }
+
+      submitHandler(name, `@${resolvedMs}`);
       return true;
     },
-    [name, submitHandler, time],
+    [name, submitHandler, time, isTimecodeMode, fps, clampMs],
   );
 
   /**
@@ -145,10 +199,10 @@ export default function TimeInput<T extends string>({
       onBlur={onBlurHandler}
       onKeyDown={onKeyDownHandler}
       value={value}
-      maxLength={formatAs12Hr ? 11 : 8}
+      maxLength={isTimecodeMode ? 11 : formatAs12Hr ? 11 : 8}
       style={{
         textAlign: align,
-        width: formatAs12Hr ? '7.5em' : '6.5em',
+        width: isTimecodeMode ? '8em' : formatAs12Hr ? '7.5em' : '6.5em',
       }}
     />
   );

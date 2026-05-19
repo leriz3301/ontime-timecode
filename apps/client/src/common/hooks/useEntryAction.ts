@@ -230,6 +230,27 @@ export const useEntryActions = () => {
         if (newEntry.timeStrategy === undefined) {
           newEntry.timeStrategy = defaultTimeStrategy;
         }
+
+        // If the new event lands inside a timecode group, anchor Start/End to
+        // (a) the previous event's timeEnd if that event lives in the same group,
+        // (b) otherwise the group's track hour (HH:00:00:00).
+        // We disable linkStart in this branch so the server doesn't re-link
+        // timeStart to a previous event in a *different* group.
+        if (newEntry.parent) {
+          const parentEntry = rundownData.entries[newEntry.parent];
+          if (parentEntry && isOntimeGroup(parentEntry) && !parentEntry.normalGroup) {
+            const trackMs = (parentEntry.timecodeTrack ?? 0) * 3_600_000;
+            const previousId = options?.lastEventId;
+            const previousEvent = previousId ? rundownData.entries[previousId] : null;
+            const previousInSameGroup =
+              previousEvent && isOntimeEvent(previousEvent) && previousEvent.parent === parentEntry.id;
+            const anchorMs = previousInSameGroup ? previousEvent.timeEnd : trackMs;
+            newEntry.timeStart = anchorMs;
+            newEntry.timeEnd = anchorMs;
+            newEntry.duration = 0;
+            newEntry.linkStart = false;
+          }
+        }
       }
 
       try {

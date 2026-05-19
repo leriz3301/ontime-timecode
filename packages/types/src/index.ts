@@ -115,6 +115,17 @@ export type { Offset } from './definitions/runtime/Offset.type.js';
 export { OffsetMode } from './definitions/runtime/Offset.type.js';
 export type { RuntimeStore } from './definitions/runtime/RuntimeStore.type.js';
 export { runtimeStorePlaceholder } from './definitions/runtime/RuntimeStore.js';
+export type {
+  TimecodeFps,
+  TimecodePlayback,
+  TimecodeState,
+  TimecodeOutputConfig,
+  TimecodeInputConfig,
+  TimecodeInputSource,
+  TimecodeAudioChannel,
+  TimecodeDevice,
+  TimecodeDevices,
+} from './definitions/runtime/Timecode.type.js';
 export { type TimerState, TimerPhase } from './definitions/runtime/TimerState.type.js';
 
 // ---> Extra Timer

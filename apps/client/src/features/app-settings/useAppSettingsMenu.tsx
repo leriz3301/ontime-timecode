@@ -77,6 +77,10 @@ const staticOptions = [
     ],
   },
   {
+    id: 'timecode',
+    label: 'Timecode',
+  },
+  {
     id: 'about',
     label: 'About',
   },

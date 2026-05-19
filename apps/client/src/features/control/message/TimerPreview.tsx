@@ -29,7 +29,7 @@ export default function TimerPreview() {
     if (phase === TimerPhase.Pending) return 'Standby to start';
     if (phase === TimerPhase.Overtime) return 'Timer Overtime';
     if (timerType === TimerType.Clock) return 'Clock';
-    if (countToEnd) return 'Count to End';
+    if (countToEnd) return 'Timecode';
     return 'Timer';
   })();
 

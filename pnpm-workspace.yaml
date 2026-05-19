@@ -10,9 +10,12 @@ catalog:
   vitest: 4.0.17
 
 allowBuilds:
+  '@julusian/midi': set this to true or false
   '@parcel/watcher': true
   '@sentry/cli': false
   core-js: false
   electron: true
   electron-winstaller: false
   esbuild: true
+  naudiodon: set this to true or false
+  segfault-handler: set this to true or false

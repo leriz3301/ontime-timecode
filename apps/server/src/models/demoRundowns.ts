@@ -35,6 +35,8 @@ export const stageRundown: Rundown = {
     '7eaf99': {
       id: '7eaf99',
       type: SupportedEntry.Group,
+      normalGroup: false,
+      timecodeTrack: 0,
       title: 'Morning Sessions',
       note: '',
       entries: ['9bf60f', 'bf71a2', 'c2697f', 'fa593e', 'a8b0b3'],
@@ -168,6 +170,8 @@ export const stageRundown: Rundown = {
     f60403: {
       id: 'f60403',
       type: SupportedEntry.Group,
+      normalGroup: false,
+      timecodeTrack: 0,
       title: 'Lunch',
       note: '',
       entries: ['0aaa7d'],
@@ -215,6 +219,8 @@ export const stageRundown: Rundown = {
     '6b0edb': {
       id: '6b0edb',
       type: SupportedEntry.Group,
+      normalGroup: false,
+      timecodeTrack: 0,
       title: 'Afternoon Sessions',
       note: '',
       entries: ['02afca', '75ce86', 'e10ed9', '07df89'],
@@ -356,6 +362,8 @@ export const backstageRundown: Rundown = {
     bs0001: {
       id: 'bs0001',
       type: SupportedEntry.Group,
+      normalGroup: false,
+      timecodeTrack: 0,
       title: 'Pre-show Setup',
       note: '',
       entries: ['bs0101', 'bs0102', 'bs0103', 'bs0104'],
@@ -472,6 +480,8 @@ export const backstageRundown: Rundown = {
     bs0002: {
       id: 'bs0002',
       type: SupportedEntry.Group,
+      normalGroup: false,
+      timecodeTrack: 0,
       title: 'Morning Support',
       note: '',
       entries: ['bs0201', 'bs0202', 'bs0203', 'bs0204'],
@@ -584,6 +594,8 @@ export const backstageRundown: Rundown = {
     bs0003: {
       id: 'bs0003',
       type: SupportedEntry.Group,
+      normalGroup: false,
+      timecodeTrack: 0,
       title: 'Lunch Turnaround',
       note: '',
       entries: ['bs0301'],
@@ -630,6 +642,8 @@ export const backstageRundown: Rundown = {
     bs0004: {
       id: 'bs0004',
       type: SupportedEntry.Group,
+      normalGroup: false,
+      timecodeTrack: 0,
       title: 'Afternoon Support',
       note: '',
       entries: ['bs0401', 'bs0402', 'bs0403', 'bs0404'],
@@ -764,6 +778,8 @@ export const broadcastRundown: Rundown = {
     br0001: {
       id: 'br0001',
       type: SupportedEntry.Group,
+      normalGroup: false,
+      timecodeTrack: 0,
       title: 'Pre-show',
       note: '',
       entries: ['br0101', 'br0102', 'br0103'],
@@ -847,6 +863,8 @@ export const broadcastRundown: Rundown = {
     br0002: {
       id: 'br0002',
       type: SupportedEntry.Group,
+      normalGroup: false,
+      timecodeTrack: 0,
       title: 'Morning Sessions',
       note: '',
       entries: ['br0201', 'br0202', 'br0203', 'br0204'],
@@ -955,6 +973,8 @@ export const broadcastRundown: Rundown = {
     br0003: {
       id: 'br0003',
       type: SupportedEntry.Group,
+      normalGroup: false,
+      timecodeTrack: 0,
       title: 'Lunch',
       note: '',
       entries: ['br0301', 'br0302'],
@@ -1025,6 +1045,8 @@ export const broadcastRundown: Rundown = {
     br0004: {
       id: 'br0004',
       type: SupportedEntry.Group,
+      normalGroup: false,
+      timecodeTrack: 0,
       title: 'Afternoon Sessions',
       note: '',
       entries: ['br0401', 'br0402', 'br0403'],

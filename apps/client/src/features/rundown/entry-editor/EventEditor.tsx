@@ -1,4 +1,4 @@
-import { OntimeEvent } from 'ontime-types';
+import { OntimeEvent, isOntimeGroup } from 'ontime-types';
 import { useCallback } from 'react';
 
 import * as Editor from '../../../common/components/editor-utils/EditorUtils';
@@ -21,9 +21,13 @@ interface EventEditorProps {
 
 export default function EventEditor({ event }: EventEditorProps) {
   const { data: customFields } = useCustomFields();
-  const { updateEntry } = useEntryActionsContext();
+  const { updateEntry, getEntryById } = useEntryActionsContext();
 
   const isEditor = window.location.pathname.includes('editor');
+
+  const parentEntry = event.parent ? getEntryById(event.parent) : undefined;
+  const groupTimecodeTrack =
+    parentEntry && isOntimeGroup(parentEntry) && !parentEntry.normalGroup ? parentEntry.timecodeTrack : undefined;
 
   const handleSubmit = useCallback(
     (field: EventEditorUpdateFields, value: string) => {
@@ -48,11 +52,13 @@ export default function EventEditor({ event }: EventEditorProps) {
         timeStrategy={event.timeStrategy}
         linkStart={event.linkStart}
         countToEnd={event.countToEnd}
+        tcMode={event.tcMode ?? true}
         delay={event.delay}
         endAction={event.endAction}
         timerType={event.timerType}
         timeWarning={event.timeWarning}
         timeDanger={event.timeDanger}
+        groupTimecodeTrack={groupTimecodeTrack}
       />
       <EventEditorTitles
         key={`${event.id}-titles`}

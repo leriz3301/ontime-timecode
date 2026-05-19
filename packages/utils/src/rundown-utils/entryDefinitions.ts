@@ -11,6 +11,7 @@ export const event: Omit<OntimeEvent, 'id' | 'cue'> = {
   timeStrategy: TimeStrategy.LockDuration,
   linkStart: false,
   countToEnd: false,
+  tcMode: true,
   timeStart: 0,
   timeEnd: 0,
   duration: 0,
@@ -54,6 +55,8 @@ export const group: Omit<OntimeGroup, 'id'> = {
   targetDuration: null,
   colour: '',
   custom: {},
+  normalGroup: false,
+  timecodeTrack: 0,
   // !==== RUNTIME METADATA ====! //
   revision: 0, // calculated at runtime
   timeStart: null, // calculated at runtime

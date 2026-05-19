@@ -29,6 +29,15 @@ import { initialiseProject } from './services/project-service/ProjectService.js'
 import { restoreService } from './services/restore-service/restore.service.js';
 import type { RestorePoint } from './services/restore-service/restore.type.js';
 import { runtimeService } from './services/runtime-service/runtime.service.js';
+import { timecodeEngine } from './services/timecode/TimecodeEngine.js';
+import { timecodeMatchingEngine } from './services/timecode/TimecodeMatchingEngine.js';
+import { mtcOutput } from './services/timecode/MtcOutput.js';
+import { ltcOutput } from './services/timecode/LtcOutput.js';
+import { mtcInput } from './services/timecode/MtcInput.js';
+import { ltcInput } from './services/timecode/LtcInput.js';
+import { timecodeInputConfig } from './services/timecode/inputConfig.js';
+import { getEntryWithId } from './api-data/rundown/rundown.dao.js';
+import { isOntimeGroup } from 'ontime-types';
 import { timerConfig } from './setup/config.js';
 import { environment, isProduction } from './setup/environment.js';
 // import utils
@@ -203,6 +212,7 @@ export const startServer = async (): Promise<{ message: string; serverPort: numb
   eventStore.init({
     clock: state.clock,
     timer: state.timer,
+    timecode: { ...runtimeStorePlaceholder.timecode },
     message: { ...runtimeStorePlaceholder.message },
     offset: state.offset,
     rundown: state.rundown,
@@ -233,6 +243,37 @@ export const startServer = async (): Promise<{ message: string; serverPort: numb
 
   // initialise message service
   messageService.init(eventStore.set, eventStore.get);
+
+  // wire up the timecode matching engine: TC ticks scan the active group,
+  // and matched events drive runtimeService.startById without runtimeService
+  // having to import the matching engine in reverse.
+  timecodeMatchingEngine.setDependencies({
+    getGroup: (groupId) => {
+      const entry = getEntryWithId(groupId);
+      return entry && isOntimeGroup(entry) ? entry : null;
+    },
+    getEntry: (entryId) => getEntryWithId(entryId) ?? null,
+    trigger: (eventId) => {
+      runtimeService.startById(eventId);
+    },
+  });
+  timecodeEngine.setTickListener((state, elapsedMs) => {
+    timecodeMatchingEngine.handleTick(elapsedMs);
+    mtcOutput.handleTick(state, elapsedMs);
+    ltcOutput.handleTick(state);
+  });
+
+  // Outputs lazily attach to easymidi / naudiodon when available. Failure to
+  // load the native modules is logged once and the system keeps running.
+  void mtcOutput.init();
+  void ltcOutput.init();
+  void mtcInput.init();
+  void ltcInput.init();
+
+  // Keep the TC engine in lockstep with the input "enabled" flag — turning
+  // input ON puts the engine in slave mode (no internal generator).
+  timecodeInputConfig.subscribe((cfg) => timecodeEngine.setSlaveMode(cfg.enabled));
+  timecodeEngine.setSlaveMode(timecodeInputConfig.get().enabled);
 
   // apply the restore point if it exists
   runtimeService.init(restorePoint);
@@ -318,6 +359,11 @@ async function performShutdown(exitCode: number): Promise<void> {
 
   try {
     runtimeService.shutdown();
+    mtcOutput.shutdown();
+    ltcOutput.shutdown();
+    mtcInput.shutdown();
+    ltcInput.shutdown();
+    timecodeEngine.shutdown();
 
     // Block for at most 4 seconds on each shutdown segment
     await withTimeout(

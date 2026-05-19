@@ -3,8 +3,10 @@ import { millisToString } from 'ontime-utils';
 import { useCallback } from 'react';
 
 import * as Editor from '../../../common/components/editor-utils/EditorUtils';
+import Input from '../../../common/components/input/input/Input';
 import SwatchSelect from '../../../common/components/input/colour-input/SwatchSelect';
 import AppLink from '../../../common/components/link/app-link/AppLink';
+import Switch from '../../../common/components/switch/Switch';
 import { useEntryActionsContext } from '../../../common/context/EntryActionsContext';
 import useCustomFields from '../../../common/hooks-query/useCustomFields';
 import { getOffsetState } from '../../../common/utils/offset';
@@ -17,6 +19,9 @@ import EntryEditorTextInput from './composite/EventTextInput';
 import TargetDurationInput from './composite/TargetDurationInput';
 
 import style from './EntryEditor.module.scss';
+
+// Flip to true to bring back Target Duration in the group editor.
+const SHOW_TARGET_DURATION = false;
 
 // title + colour + custom field labels
 export type GroupEditorUpdateTextFields = 'title' | 'colour' | string;
@@ -53,6 +58,24 @@ export default function GroupEditor({ group }: GroupEditorProps) {
   const planOffset = group.targetDuration === null ? null : group.duration - group.targetDuration;
   const planOffsetLabel = planOffset !== null ? getOffsetState(planOffset) : null;
 
+  const isNormalGroup = group.normalGroup;
+
+  const handleNormalGroupToggle = (value: boolean) => {
+    updateEntry({ id: group.id, normalGroup: value });
+  };
+
+  const handleTimecodeTrack = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = event.target.value.trim();
+    if (raw === '') {
+      updateEntry({ id: group.id, timecodeTrack: 0 });
+      return;
+    }
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed)) return;
+    const clamped = Math.max(0, Math.min(99, Math.floor(parsed)));
+    updateEntry({ id: group.id, timecodeTrack: clamped });
+  };
+
   return (
     <div className={style.content}>
       <div className={style.column}>
@@ -78,22 +101,48 @@ export default function GroupEditor({ group }: GroupEditorProps) {
           </div>
         </div>
         <div className={style.inline}>
+          {isNormalGroup && (
+            <div>
+              <Editor.Label htmlFor='eventId'>Plan offset</Editor.Label>
+              <TextLikeInput
+                offset={planOffsetLabel}
+                className={cx([style.textLikeInput, planOffset === null && style.inactive])}
+                disabled
+              >
+                {planOffset !== null && planOffset > 0 ? '+' : ''}
+                {millisToString(planOffset, { fallback: enDash })}
+              </TextLikeInput>
+            </div>
+          )}
+          {!isNormalGroup && (
+            <div>
+              <Editor.Label htmlFor='timecodeTrack'>Timecode Track</Editor.Label>
+              <Input
+                id='timecodeTrack'
+                type='number'
+                min={0}
+                max={99}
+                step={1}
+                value={group.timecodeTrack}
+                onChange={handleTimecodeTrack}
+                style={{ width: '5em' }}
+              />
+            </div>
+          )}
           <div>
-            <Editor.Label htmlFor='eventId'>Plan offset</Editor.Label>
-            <TextLikeInput
-              offset={planOffsetLabel}
-              className={cx([style.textLikeInput, planOffset === null && style.inactive])}
-              disabled
-            >
-              {planOffset !== null && planOffset > 0 ? '+' : ''}
-              {millisToString(planOffset, { fallback: enDash })}
-            </TextLikeInput>
+            <Editor.Label htmlFor='normalGroup'>Normal Group</Editor.Label>
+            <Editor.Label className={style.switchLabel}>
+              <Switch id='normalGroup' checked={isNormalGroup} onCheckedChange={handleNormalGroupToggle} />
+              {isNormalGroup ? 'On' : 'Off'}
+            </Editor.Label>
           </div>
-          <TargetDurationInput
-            duration={group.duration}
-            targetDuration={group.targetDuration}
-            submitHandler={handleSubmit}
-          />
+          {SHOW_TARGET_DURATION && (
+            <TargetDurationInput
+              duration={group.duration}
+              targetDuration={group.targetDuration}
+              submitHandler={handleSubmit}
+            />
+          )}
         </div>
       </div>
 

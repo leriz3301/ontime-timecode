@@ -115,7 +115,7 @@ function RundownEventInner({
           delay={delay}
           timeStrategy={timeStrategy}
           linkStart={linkStart}
-          countToEnd={countToEnd}
+          tcMode={!countToEnd}
         />
       </div>
       <div className={style.titleSection}>
@@ -156,7 +156,7 @@ function RundownEventInner({
           <Tooltip text={`End action: ${endAction}`} render={<span />}>
             <EndActionIcon action={endAction} className={style.statusIcon} />
           </Tooltip>
-          <Tooltip text={`${countToEnd ? 'Count to End' : 'Count duration'}`} render={<span />}>
+          <Tooltip text={`${countToEnd ? 'Timecode Event' : 'Normal Event'}`} render={<span />}>
             <LuArrowDownToLine className={`${style.statusIcon} ${countToEnd ? style.active : style.disabled}`} />
           </Tooltip>
           <Tooltip text={automationTooltip} render={<span />}>

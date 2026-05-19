@@ -14,7 +14,7 @@ import style from './TimeInputFlow.module.scss';
 
 interface TimeInputFlowProps {
   eventId: string;
-  countToEnd: boolean;
+  tcMode: boolean;
   timeStart: number;
   timeEnd: number;
   duration: number;
@@ -22,12 +22,24 @@ interface TimeInputFlowProps {
   linkStart: boolean;
   delay: number;
   showLabels?: boolean;
+  withFrames?: boolean;
+  fps?: number;
+  /** Minimum allowed hour for timeStart/timeEnd (group's timecodeTrack). */
+  minHour?: number;
+}
+
+const MS_PER_HOUR = 3_600_000;
+
+function applyMinHour(ms: number, minHour: number): number {
+  const hour = Math.floor(ms / MS_PER_HOUR);
+  if (hour >= minHour) return ms;
+  return minHour * MS_PER_HOUR + (ms % MS_PER_HOUR);
 }
 
 export default memo(TimeInputFlow);
 function TimeInputFlow({
   eventId,
-  countToEnd,
+  tcMode,
   timeStart,
   timeEnd,
   duration,
@@ -35,12 +47,33 @@ function TimeInputFlow({
   linkStart,
   delay,
   showLabels,
+  withFrames,
+  fps,
+  minHour,
 }: TimeInputFlowProps) {
   const { updateEntry, updateTimer } = useEntryActionsContext();
 
   // In sync with EventEditorTimes
   const handleSubmit = (field: TimeField, value: string) => {
     updateTimer(eventId, field, value);
+  };
+
+  // Per-field clamps applied by TimeInput before submission. Built here so the
+  // input can compare the clamped ms against its current `time` and trigger
+  // its own resetValue() when the clamp folds back onto the existing value
+  // (the case that previously left "stale" user text in the field until refresh).
+  const clampStartMs = (ms: number): number => {
+    let next = Math.max(0, ms);
+    if (typeof minHour === 'number') next = applyMinHour(next, minHour);
+    if (next > timeEnd) next = timeEnd;
+    return next;
+  };
+
+  const clampEndMs = (ms: number): number => {
+    let next = Math.max(0, ms);
+    if (typeof minHour === 'number') next = applyMinHour(next, minHour);
+    if (next < timeStart) next = timeStart;
+    return next;
   };
 
   const handleChangeStrategy = (timeStrategy: TimeStrategy) => {
@@ -56,8 +89,8 @@ function TimeInputFlow({
     warnings.push('Over midnight');
   }
 
-  if (countToEnd) {
-    warnings.push('Count to End');
+  if (!tcMode) {
+    warnings.push('Normal Event');
   }
 
   const hasDelay = delay !== 0;
@@ -78,6 +111,9 @@ function TimeInputFlow({
             align='left'
             disabled={linkStart}
             shouldFormat
+            withFrames={withFrames}
+            fps={fps}
+            clampMs={clampStartMs}
           />
           <Tooltip
             text='Link start to previous end'
@@ -101,6 +137,9 @@ function TimeInputFlow({
             align='left'
             disabled={isLockedDuration}
             shouldFormat
+            withFrames={withFrames}
+            fps={fps}
+            clampMs={clampEndMs}
           />
           <Tooltip
             text='Lock end'
@@ -124,6 +163,8 @@ function TimeInputFlow({
             placeholder='Duration'
             align='left'
             disabled={isLockedEnd}
+            withFrames={withFrames}
+            fps={fps}
           />
           <Tooltip
             text='Lock duration'

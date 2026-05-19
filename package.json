@@ -57,5 +57,8 @@
       "name": "node",
       "version": "22.22.2"
     }
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": []
   }
 }

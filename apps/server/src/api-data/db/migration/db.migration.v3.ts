@@ -412,6 +412,8 @@ export function migrateRundown(
           targetDuration: null,
           colour: '', //leave default colour
           custom: {}, // leave empty
+          normalGroup: false,
+          timecodeTrack: 0,
           // !==== RUNTIME METADATA ====! //
           revision: -1,
           timeStart: null,

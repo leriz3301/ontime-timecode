@@ -141,6 +141,9 @@ export function createGroupPatch(originalGroup: OntimeGroup, patchGroup: Partial
     entries: patchGroup.entries ?? originalGroup.entries,
     targetDuration: maybeTargetDuration(),
     colour: makeString(patchGroup.colour, originalGroup.colour),
+    normalGroup: typeof patchGroup.normalGroup === 'boolean' ? patchGroup.normalGroup : originalGroup.normalGroup,
+    timecodeTrack:
+      typeof patchGroup.timecodeTrack === 'number' ? patchGroup.timecodeTrack : originalGroup.timecodeTrack,
     revision: originalGroup.revision,
     timeStart: originalGroup.timeStart,
     timeEnd: originalGroup.timeEnd,

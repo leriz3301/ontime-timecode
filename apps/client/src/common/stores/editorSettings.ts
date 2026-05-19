@@ -22,11 +22,11 @@ type EditorSettingsStore = {
 };
 
 export const editorSettingsDefaults = {
-  duration: '00:10:00',
+  duration: '00:00:00',
   linkPrevious: true,
-  timeStrategy: TimeStrategy.LockDuration,
-  warnTime: '00:02:00', // 120000 same as backend
-  dangerTime: '00:01:00', // 60000 same as backend
+  timeStrategy: TimeStrategy.LockEnd,
+  warnTime: '00:01:00', // 1min
+  dangerTime: '00:00:10', // 10s
   timerType: TimerType.CountDown,
   endAction: EndAction.None,
 };

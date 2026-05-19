@@ -6,6 +6,14 @@ import { MILLIS_PER_HOUR, MILLIS_PER_MINUTE, MILLIS_PER_SECOND } from './convers
  * @returns {number} - value in milliseconds
  */
 export function parseUserTime(value: string): number {
+  // escape hatch: "@<ms>" lets callers (e.g. the timecode-aware TimeInput)
+  // round-trip an already-resolved millisecond value without losing
+  // sub-second precision through this grammar.
+  if (value.startsWith('@')) {
+    const parsed = Number(value.slice(1));
+    return Number.isFinite(parsed) ? Math.max(0, Math.round(parsed)) : 0;
+  }
+
   const { isAM, isPM, value: parsingValue } = checkAmPm(value.toLowerCase());
   const maybeMillisFromMatchers = checkMatchers(parsingValue);
   if (maybeMillisFromMatchers !== null) {
